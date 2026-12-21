@@ -1,0 +1,15 @@
+# Derleme ciktilari
+*.exe
+*.o
+*.obj
+*.out
+log_analyzer
+
+# CMake / IDE klasorleri
+build/
+cmake-build-*/
+.idea/
+.vscode/
+
+# Gecici test dosyalari
+test_roundtrip_tmp.csv
