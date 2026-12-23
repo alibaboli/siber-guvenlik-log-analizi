@@ -1,5 +1,6 @@
 #include "tests.h"
 #include "algorithms.h"
+#include "triage.h"
 #include "log_io.h"
 #include "metrics.h"
 
@@ -195,6 +196,12 @@ static void test_synthetic_ground_truth_detection(void) {
                                               10, 15, &detected),
                 "Tum IP taramasi");
 
+    /* Enjekte edilen tum saldiri istekleri 401/403/429 yanitlidir */
+    for (size_t d = 0; d < detected.count; d++) {
+        ASSERT_TRUE(detected.items[d].denied_requests == detected.items[d].total_requests_in_period,
+                    "Reddedilen istek sayisi dogru olmali");
+    }
+
     /* Enjekte edilen her saldiri doneminin yakalandigini dogrula */
     for (size_t b = 0; b < meta.burst_count; b++) {
         bool found_burst = false;
@@ -216,6 +223,74 @@ static void test_synthetic_ground_truth_detection(void) {
     log_dataset_free(&ds);
 
     printf("  [GECTI] Sentetik gercek-zemin (ground truth) saldiri tespiti (4/4 yakalandi, 0 FP)\n");
+    g_tests_passed++;
+}
+
+static bool triage_result_consistent(const TriageItem *items, size_t n, size_t budget,
+                                     const TriageResult *r) {
+    size_t cost = 0, cnt = 0;
+    uint64_t severity = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (r->selected[i]) {
+            cost += items[i].cost;
+            severity += items[i].severity;
+            cnt++;
+        }
+    }
+    return cost <= budget && cost == r->total_cost &&
+           severity == r->total_severity && cnt == r->selected_count;
+}
+
+static void test_knapsack_triage(void) {
+    TriageResult dp, gr, bf;
+
+    /* 1. Sinir durumlari: olay yok, butce 0, butce fazlasiyla yeterli */
+    ASSERT_TRUE(triage_dynamic_programming(NULL, 0, 30, &dp), "DP bos liste");
+    ASSERT_TRUE(dp.total_severity == 0 && dp.selected_count == 0, "Bos listede secim olmamali");
+    triage_result_free(&dp);
+
+    /* 2. Greedy tuzagi: en iyi oranli olay secilince digerleri sigmaz */
+    const TriageItem trap[3] = { {22, 255}, {17, 180}, {13, 120} };
+    ASSERT_TRUE(triage_dynamic_programming(trap, 3, 0, &dp), "DP sifir butce");
+    ASSERT_TRUE(dp.selected_count == 0, "Sifir butcede secim olmamali");
+    triage_result_free(&dp);
+    ASSERT_TRUE(triage_dynamic_programming(trap, 3, SIZE_MAX, &dp), "DP cok buyuk butce");
+    ASSERT_TRUE(dp.selected_count == 3, "Yeterli butcede tum olaylar secilmeli");
+    triage_result_free(&dp);
+
+    ASSERT_TRUE(triage_dynamic_programming(trap, 3, 30, &dp), "DP calismali");
+    ASSERT_TRUE(triage_greedy(trap, 3, 30, &gr), "Greedy calismali");
+    ASSERT_TRUE(dp.total_severity == 300, "DP optimal 300 puani bulmali");
+    ASSERT_TRUE(gr.total_severity == 255, "Greedy 255 puanda kalmali");
+    triage_result_free(&dp);
+    triage_result_free(&gr);
+
+    /* 3. 500 rastgele ornekte DP == kaba kuvvet ve Greedy <= DP */
+    uint32_t state = 0x2468ACE1u;
+    for (int t = 0; t < 500; t++) {
+        TriageItem items[12];
+        state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+        size_t n = 1 + state % 12;
+        for (size_t i = 0; i < n; i++) {
+            state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+            items[i].cost = 1 + state % 30;
+            items[i].severity = (state >> 8) % 200;
+        }
+        size_t budget = (state >> 16) % 150;
+
+        ASSERT_TRUE(triage_dynamic_programming(items, n, budget, &dp), "DP calismali");
+        ASSERT_TRUE(triage_greedy(items, n, budget, &gr), "Greedy calismali");
+        ASSERT_TRUE(triage_bruteforce(items, n, budget, &bf), "Kaba kuvvet calismali");
+        ASSERT_TRUE(triage_result_consistent(items, n, budget, &dp), "DP secimi butceye uymali");
+        ASSERT_TRUE(triage_result_consistent(items, n, budget, &gr), "Greedy secimi butceye uymali");
+        ASSERT_TRUE(dp.total_severity == bf.total_severity, "DP kaba kuvvetle ayni optimumu bulmali");
+        ASSERT_TRUE(gr.total_severity <= dp.total_severity, "Greedy optimali gecemez");
+        triage_result_free(&dp);
+        triage_result_free(&gr);
+        triage_result_free(&bf);
+    }
+
+    printf("  [GECTI] Knapsack DP: sinir durumlari, greedy tuzagi ve 500 kaba kuvvet dogrulamasi\n");
     g_tests_passed++;
 }
 
@@ -265,6 +340,7 @@ bool run_all_tests(void) {
     test_search_equivalence();
     test_sliding_window_cases_and_oracle();
     test_synthetic_ground_truth_detection();
+    test_knapsack_triage();
     test_csv_roundtrip_and_memory();
 
     printf("---------------------------------------------------------------------\n");

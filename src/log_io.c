@@ -181,7 +181,7 @@ bool log_generate_synthetic(LogDataset *ds, size_t total_records,
     parse_timestamp("2026-12-21 08:00:00", &base_ts);
     const int64_t span_sec = 7200; /* 2 saatlik izleme penceresi */
 
-    /* Normal kullanici IP havuzu (200 farkli istemci) */
+    /* Normal kullanici trafigi */
     const char *normal_methods[]   = {"GET", "GET", "GET", "POST", "HEAD"};
     const char *normal_endpoints[] = {
         "/", "/index.html", "/products", "/about", "/contact",
@@ -229,7 +229,7 @@ bool log_generate_synthetic(LogDataset *ds, size_t total_records,
         LogRecord rec;
         memset(&rec, 0, sizeof(rec));
         rec.timestamp = base_ts + (int64_t)rng_range(&rng, 0, (uint32_t)span_sec);
-        /* 203.0.113.1 - 203.0.113.200 (RFC 5737 TEST-NET-3 normal istemciler) */
+        /* Normal istemciler: 203.0.1.1 - 203.0.4.200 (4 x 200 = 800 olasi IP) */
         uint8_t host_octet = (uint8_t)rng_range(&rng, 1, 200);
         uint8_t net_octet  = (uint8_t)rng_range(&rng, 1, 4);
         rec.ip_addr = make_ipv4(203, 0, net_octet, host_octet);

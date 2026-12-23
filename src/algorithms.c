@@ -339,6 +339,19 @@ bool binary_search_range(const LogRecord *records, size_t count,
  *    - Ek Bellek Karmasikligi: O(1) (cikti listesi haric)
  * ========================================================================= */
 
+/* Donemi kapatir: toplam ve reddedilen istekleri sayip listeye ekler.
+ * Donemler ortak kayit icermedigi icin tum cagrilarin toplam maliyeti O(m)'dir. */
+static bool close_period(const LogRecord *records, size_t first, size_t last,
+                         SuspiciousPeriod *period, SuspiciousList *out) {
+    period->total_requests_in_period = last - first + 1;
+    period->denied_requests = 0;
+    for (size_t i = first; i <= last; i++) {
+        uint16_t code = records[i].status_code;
+        if (code == 401 || code == 403 || code == 429) period->denied_requests++;
+    }
+    return suspicious_list_push(out, period);
+}
+
 static bool sliding_window_append_ip(const LogRecord *ip_sorted_records, size_t count,
                                      uint32_t target_ip,
                                      int64_t window_sec, size_t threshold,
@@ -382,8 +395,8 @@ static bool sliding_window_append_ip(const LogRecord *ip_sorted_records, size_t 
                 }
             } else {
                 /* Tamamen ayrik yeni supheli donem */
-                cur.total_requests_in_period = period_last_idx - period_first_idx + 1;
-                if (!suspicious_list_push(out, &cur)) return false;
+                if (!close_period(ip_sorted_records, period_first_idx, period_last_idx,
+                                  &cur, out)) return false;
 
                 cur.ip_addr              = target_ip;
                 cur.period_start         = ip_sorted_records[left].timestamp;
@@ -399,8 +412,8 @@ static bool sliding_window_append_ip(const LogRecord *ip_sorted_records, size_t 
     }
 
     if (in_period) {
-        cur.total_requests_in_period = period_last_idx - period_first_idx + 1;
-        if (!suspicious_list_push(out, &cur)) return false;
+        if (!close_period(ip_sorted_records, period_first_idx, period_last_idx,
+                          &cur, out)) return false;
     }
 
     return true;

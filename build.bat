@@ -13,7 +13,7 @@ if not exist data mkdir data
 if not exist results mkdir results
 
 "%GCC%" -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude ^
-    src\main.c src\log_types.c src\metrics.c src\algorithms.c src\log_io.c src\benchmark.c src\tests.c ^
+    src\main.c src\log_types.c src\metrics.c src\algorithms.c src\triage.c src\log_io.c src\benchmark.c src\tests.c ^
     -o log_analyzer.exe -lpsapi -lm
 
 if errorlevel 1 (

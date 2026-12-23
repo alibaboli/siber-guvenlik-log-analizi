@@ -1,6 +1,6 @@
 CC      = gcc
 CFLAGS  = -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude
-SRCS    = src/main.c src/log_types.c src/metrics.c src/algorithms.c src/log_io.c src/benchmark.c src/tests.c
+SRCS    = src/main.c src/log_types.c src/metrics.c src/algorithms.c src/triage.c src/log_io.c src/benchmark.c src/tests.c
 
 ifeq ($(OS),Windows_NT)
     TARGET  = log_analyzer.exe

@@ -53,6 +53,7 @@ typedef struct {
     size_t   peak_window_requests;      /* Pencere (W saniye) icindeki maksimum istek sayisi */
     size_t   total_requests_in_period;  /* Tum supheli donemdeki toplam istek sayisi */
     size_t   trigger_window_count;      /* Esigi asan kayan pencere adimi sayisi */
+    size_t   denied_requests;           /* Donemdeki 401/403/429 yanitli istek sayisi */
 } SuspiciousPeriod;
 
 /* Supheli donem listesi */

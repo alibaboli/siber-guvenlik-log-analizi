@@ -51,4 +51,13 @@ typedef struct {
 
 bool run_full_benchmark(const char *csv_output_path, const char *scaling_csv_path);
 
+/*
+ * Ek deneyler:
+ * - Sliding Window'un tek IP kayit sayisi m'ye gore olceklenmesi (O(m) vs O(m^2))
+ * - Olay onceliklendirme: Knapsack DP vs Greedy vs kaba kuvvet
+ * - Tespit kalitesi: pencere/esik degerlerine gore precision ve recall
+ */
+bool run_extended_benchmark(const char *window_csv, const char *knapsack_csv,
+                            const char *quality_csv);
+
 #endif /* BENCHMARK_H */

@@ -10,6 +10,7 @@ add_executable(log_analyzer
     src/log_types.c
     src/metrics.c
     src/algorithms.c
+    src/triage.c
     src/log_io.c
     src/benchmark.c
     src/tests.c
